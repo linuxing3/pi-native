@@ -79,3 +79,15 @@ Pushes and PRs to `main` run `native check` on Ubuntu / macOS / Windows and buil
 ## Out of scope (for later)
 
 Worktrees, PTY terminal, inline diffs, multi-agent orchestration, settings/OAuth UI (use `pi auth` / existing `~/.pi/agent`).
+
+## Features (v0.2)
+
+- **Chat** — bubbles + markdown/code; Enter sends, Shift+Enter newline.
+- **Worktrees** — list/add git worktrees for the selected workspace cwd.
+- **Terminal** — PTY shell (`bash -l`) with streamed mono output (full VT needs Ghostty opt-in).
+- **Diff** — `git diff` with inline added/removed line washes.
+- **Agents** — two concurrent pi slots (`agent1` / `agent2`) over recent sessions.
+- **Settings** — theme, plugins, account (API key write + logout against `~/.pi/agent/auth.json`; OAuth still via `pi` → `/login`).
+
+After Msg/markup changes, rebuild before running `zig-out/bin/pi-native` (stale contracts cause `unknown message tag`).
+

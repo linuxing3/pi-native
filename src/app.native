@@ -1,57 +1,374 @@
-<!-- Pi Native: workspace/session sidebar + timeline + composer -->
+<!-- Pi Native: Chat | Terminal | Diff | Agents | Settings -->
+<stack>
 <column background="background">
-  <row height="44" padding="10" gap="10" cross="center" background="surface" window-drag="true">
-    <text grow="1">{workspaceTitle}</text>
+  <row height="44" padding="10" gap="8" cross="center" background="surface" window-drag="true">
+    <tabs gap="4">
+      <button size="sm" selected="{isChatTab}" on-press="tab_chat">Chat</button>
+      <button size="sm" selected="{isTerminalTab}" on-press="tab_terminal">Terminal</button>
+      <button size="sm" selected="{isDiffTab}" on-press="tab_diff">Diff</button>
+      <button size="sm" selected="{isAgentsTab}" on-press="tab_agents">Agents</button>
+      <button size="sm" selected="{isSettingsTab}" on-press="tab_settings">Settings</button>
+    </tabs>
+    <spacer grow="1" />
+    <text>{workspaceTitle}</text>
+    <if test="{canRelaunch}">
+      <button size="sm" variant="secondary" on-press="relaunch_app">Relaunch</button>
+    </if>
+    <button size="sm" variant="ghost" icon="refresh-cw" label="Check for updates" on-press="check_update" />
     <button size="sm" variant="ghost" on-press="refresh">Refresh</button>
-    <button size="sm" variant="secondary" on-press="new_session">New</button>
   </row>
   <separator />
-  <row grow="1">
-    <column width="240" gap="8" padding="10" background="surface">
-      <text>Workspaces</text>
-      <scroll grow="1">
-        <column gap="4">
-          <for each="workspaces" as="w">
-            <button size="sm" selected="{w.id == selectedWorkspaceId}" on-press="select_workspace:{w.id}">
-              {w.display} ({w.countLabel})
-            </button>
-          </for>
-        </column>
-      </scroll>
-      <text>Sessions</text>
-      <scroll grow="1">
-        <column gap="4">
-          <for each="sessions" as="s">
-            <button size="sm" selected="{s.id == selectedSessionId}" on-press="select_session:{s.id}">
-              {s.preview}
-            </button>
-          </for>
-        </column>
-      </scroll>
-    </column>
-    <separator />
+
+  <if test="{isChatTab}">
+    <row grow="1">
+      <column width="260" gap="8" padding="10" background="surface">
+        <text size="heading">Workspaces</text>
+        <scroll grow="1" height="160">
+          <column gap="4">
+            <for each="workspaces" as="w">
+              <button size="sm" selected="{w.id == selectedWorkspaceId}" on-press="select_workspace:{w.id}">
+                {w.display} ({w.countLabel})
+              </button>
+            </for>
+          </column>
+        </scroll>
+        <text>Sessions</text>
+        <scroll grow="1" height="160">
+          <column gap="4">
+            <for each="sessions" as="s">
+              <button size="sm" selected="{s.id == selectedSessionId}" on-press="select_session:{s.id}">
+                {s.preview}
+              </button>
+            </for>
+          </column>
+        </scroll>
+        <text>Worktrees</text>
+        <scroll grow="1">
+          <column gap="4">
+            <for each="worktrees" as="t">
+              <button size="sm" selected="{t.id == selectedWorktreeId}" on-press="select_worktree:{t.id}">
+                {t.branch} · {t.head}
+              </button>
+            </for>
+          </column>
+        </scroll>
+        <text-field label="Worktree path" text="{wtPathDraft}" placeholder="/path/to/worktree" on-input="wt_path_edit" />
+        <text-field label="Branch" text="{wtBranchDraft}" placeholder="feature/name" on-input="wt_branch_edit" />
+        <button size="sm" variant="secondary" on-press="add_worktree">Add worktree</button>
+      </column>
+      <separator />
+      <column grow="1" gap="8" padding="12">
+        <row gap="8" cross="center">
+          <text grow="1">{sessionTitle}</text>
+          <text foreground="text_muted">{modelLabel}</text>
+          <button size="sm" variant="secondary" on-press="new_session">New</button>
+          <if test="{canCancel}">
+            <button size="sm" variant="ghost" on-press="cancel_run">Cancel</button>
+          </if>
+        </row>
+        <row gap="4">
+          <button size="sm" selected="{workMode == 'plan'}" on-press="mode_plan">Plan</button>
+          <button size="sm" selected="{workMode == 'ask'}" on-press="mode_ask">Ask</button>
+          <button size="sm" selected="{workMode == 'everything'}" on-press="mode_everything">Everything</button>
+        </row>
+        <if test="{hasModels}">
+          <scroll height="36">
+            <row gap="4">
+              <for each="models" as="m">
+                <button size="sm" selected="{m.id == selectedModelId}" on-press="select_model:{m.id}">
+                  {m.fullId}
+                </button>
+              </for>
+            </row>
+          </scroll>
+        </if>
+        <scroll grow="1">
+          <column gap="12">
+            <for each="items" as="item">
+              <if test="{item.isUser}">
+                <row gap="8">
+                  <spacer grow="1" />
+                  <bubble variant="primary" padding="10">
+                    <text wrap="true">{item.body}</text>
+                  </bubble>
+                </row>
+              </if>
+              <if test="{item.isAssistant}">
+                <panel padding="10" background="surface">
+                  <markdown source="{item.body}" />
+                </panel>
+              </if>
+              <if test="{item.isTool}">
+                <panel padding="10" background="surface">
+                  <column gap="4">
+                    <text>{item.label}</text>
+                    <code source="{item.body}" language="plain" />
+                  </column>
+                </panel>
+              </if>
+              <if test="{item.isMeta}">
+                <row gap="8" cross="center">
+                  <badge variant="secondary">{item.label}</badge>
+                  <text wrap="true">{item.body}</text>
+                </row>
+              </if>
+            </for>
+          </column>
+        </scroll>
+        <row height="8" background="surface" on-drag="composer_dragged:{nextItemId}" />
+        <input-group label="Message">
+          <textarea
+            text="{draft}"
+            placeholder="Message pi… (Enter to send, Shift+Enter for newline)"
+            on-input="draft_edit"
+            on-submit="send"
+            submit-on-enter="true"
+            height="{composerHeight}"
+          />
+          <input-group-actions gap="8">
+            <spacer grow="1" />
+            <if test="{canCancel}">
+              <button size="sm" variant="ghost" on-press="cancel_run">Stop</button>
+            </if>
+            <else>
+              <button variant="primary" on-press="send">Send</button>
+            </else>
+          </input-group-actions>
+        </input-group>
+      </column>
+    </row>
+  </if>
+
+  <if test="{isTerminalTab}">
     <column grow="1" gap="8" padding="12">
       <row gap="8" cross="center">
-        <text grow="1">{sessionTitle}</text>
-        <if test="{canCancel}">
-          <button size="sm" variant="ghost" on-press="cancel_run">Cancel</button>
+        <text grow="1">{shellStatus}</text>
+        <if test="{canStartShell}">
+          <button size="sm" variant="primary" on-press="term_start">Start shell</button>
+        </if>
+        <if test="{canStopShell}">
+          <button size="sm" variant="destructive" on-press="term_stop">Stop shell</button>
         </if>
       </row>
-      <scroll grow="1">
-        <column gap="8">
-          <for each="items" as="item">
-            <column gap="2" padding="8" background="surface">
-              <text>{item.kind} · {item.label}</text>
-              <text>{item.body}</text>
-            </column>
-          </for>
-        </column>
+      <scroll grow="1" background="surface" padding="8">
+        <code source="{termOut}" language="plain" wrap="false" />
       </scroll>
-      <row gap="8" cross="end">
-        <text-field text="{draft}" placeholder="Message pi…" on-input="draft_edit" on-submit="send" grow="1" />
-        <button variant="primary" on-press="send">Send</button>
-      </row>
+      <input-group label="Shell input" grow="1">
+        <textarea
+          text="{termDraft}"
+          placeholder="Type a command… (Enter to send)"
+          on-input="term_edit"
+          on-submit="term_submit"
+          submit-on-enter="true"
+          height="48"
+        />
+        <input-group-actions gap="8">
+          <spacer grow="1" />
+          <button variant="primary" on-press="term_submit">Send</button>
+        </input-group-actions>
+      </input-group>
     </column>
-  </row>
+  </if>
+
+  <if test="{isDiffTab}">
+    <row grow="1" gap="8" padding="12">
+      <column width="240" gap="8">
+        <row gap="8" cross="center">
+          <text grow="1">Changes</text>
+          <button size="sm" variant="ghost" on-press="reload_diff">Refresh</button>
+        </row>
+        <text wrap="true">{cwdLabel}</text>
+        <scroll grow="1" background="surface" padding="8">
+          <column gap="4">
+            <for each="diffFiles" as="f">
+              <button size="sm" selected="{f.id == selectedDiffFileId}" on-press="select_diff_file:{f.id}">
+                {f.path}
+              </button>
+            </for>
+          </column>
+        </scroll>
+      </column>
+      <separator />
+      <column grow="1" gap="8">
+        <if test="{hasDiffFiles}">
+          <for each="diffFiles" as="f">
+            <if test="{f.id == selectedDiffFileId}">
+              <scroll grow="1" background="surface" padding="12">
+                <code
+                  source="{f.source}"
+                  language="plain"
+                  added-lines="{f.addedSpec}"
+                  removed-lines="{f.removedSpec}"
+                  wrap="false"
+                  label="{f.path}"
+                />
+              </scroll>
+            </if>
+          </for>
+        </if>
+        <else>
+          <column grow="1" cross="center" main="center" gap="8">
+            <text>No changes — refresh after editing files in {cwdLabel}</text>
+          </column>
+        </else>
+      </column>
+    </row>
+  </if>
+
+  <if test="{isAgentsTab}">
+    <row grow="1" gap="8" padding="12">
+      <column width="300" gap="8" background="surface" padding="10">
+        <row gap="8" cross="center">
+          <text grow="1">Agents</text>
+          <button size="sm" variant="ghost" on-press="reload_agents">Reload</button>
+        </row>
+        <scroll grow="1">
+          <column gap="4">
+            <for each="agents" as="a">
+              <button size="sm" selected="{a.id == selectedAgentId}" on-press="select_agent:{a.id}">
+                {a.display} · {a.sid}
+              </button>
+              <text wrap="true">{a.preview}</text>
+            </for>
+          </column>
+        </scroll>
+      </column>
+      <separator />
+      <column grow="1" gap="12">
+        <text>Multi-agent orchestration — two fixed slots</text>
+        <row gap="12" grow="1">
+          <column grow="1" gap="8" padding="10" background="surface">
+            <text>Slot agent1</text>
+            <scroll grow="1" height="200">
+              <code source="{agent1Log}" language="plain" wrap="true" />
+            </scroll>
+            <button size="sm" variant="primary" on-press="start_agent1">Run agent1</button>
+          </column>
+          <column grow="1" gap="8" padding="10" background="surface">
+            <text>Slot agent2</text>
+            <scroll grow="1" height="200">
+              <code source="{agent2Log}" language="plain" wrap="true" />
+            </scroll>
+            <button size="sm" variant="primary" on-press="start_agent2">Run agent2</button>
+          </column>
+        </row>
+        <input-group label="Prompt for selected agent" grow="1">
+          <textarea
+            text="{agentDraft}"
+            placeholder="Prompt for agent1/agent2…"
+            on-input="agent_draft_edit"
+            height="72"
+          />
+        </input-group>
+      </column>
+    </row>
+  </if>
+
+  <if test="{isSettingsTab}">
+    <column grow="1" gap="12" padding="16">
+      <row gap="8">
+        <button size="sm" selected="{isThemeTab}" on-press="settings_theme">Theme</button>
+        <button size="sm" selected="{isPluginsTab}" on-press="settings_plugins">Plugins</button>
+        <button size="sm" selected="{isAccountTab}" on-press="settings_account">Account</button>
+      </row>
+      <text size="heading">{settingsTitle}</text>
+
+      <if test="{isThemeTab}">
+        <column gap="12" width="420">
+          <text>Appearance: {themeLabel}</text>
+          <row gap="8">
+            <button size="sm" selected="{isThemeLight}" on-press="theme_light">Light</button>
+            <button size="sm" selected="{isThemeDark}" on-press="theme_dark">Dark</button>
+            <button size="sm" selected="{isThemeSystem}" on-press="theme_system">System</button>
+          </row>
+
+          <text>Pi palette (accent + scheme)</text>
+          <row gap="8">
+            <button size="sm" selected="{chatPalette == 'pi_dark'}" on-press="palette_pi_dark">Pi Dark</button>
+            <button size="sm" selected="{chatPalette == 'pi_cyan'}" on-press="palette_pi_cyan">Pi Cyan</button>
+            <button size="sm" selected="{chatPalette == 'pi_accent'}" on-press="palette_pi_accent">Pi Accent</button>
+          </row>
+          <row gap="8">
+            <button size="sm" selected="{chatPalette == 'pi_violet'}" on-press="palette_pi_violet">Pi Violet</button>
+            <button size="sm" selected="{chatPalette == 'pi_light'}" on-press="palette_pi_light">Pi Light</button>
+          </row>
+
+          <text>Background dim</text>
+          <row gap="8">
+            <button size="sm" selected="{chromeDim == 0}" on-press="chrome_dim_none">None</button>
+            <button size="sm" selected="{chromeDim == 1}" on-press="chrome_dim_light">Light</button>
+            <button size="sm" selected="{chromeDim == 2}" on-press="chrome_dim_heavy">Heavy</button>
+          </row>
+
+          <text-field
+            label="Wallpaper path (stored for a future release)"
+            text="{wallpaperPath}"
+            placeholder="/path/to/image.jpg"
+            on-input="wallpaper_path_edit"
+          />
+          <text wrap="true">
+            Wallpaper image rendering and blur need OS compositor support not wired yet — the path
+            is stored for later. Background dim above layers translucent scrim panels as a
+            best-effort approximation (markup has no opacity/blur knobs).
+          </text>
+        </column>
+      </if>
+
+      <if test="{isPluginsTab}">
+        <column gap="8" grow="1">
+          <row gap="8">
+            <button size="sm" variant="ghost" on-press="reload_plugins">Reload</button>
+            <if test="{canTogglePlugin}">
+              <button size="sm" variant="secondary" on-press="toggle_selected_plugin">Toggle package</button>
+            </if>
+          </row>
+          <scroll grow="1" height="360">
+            <column gap="4">
+              <for each="plugins" as="p">
+                <button size="sm" selected="{p.id == selectedPluginId}" on-press="select_plugin:{p.id}">
+                  [{p.kind}] {p.name} · {p.state}
+                </button>
+              </for>
+            </column>
+          </scroll>
+          <text wrap="true">Toggle only applies to settings.json packages. Extensions/skills are listed read-only.</text>
+        </column>
+      </if>
+
+      <if test="{isAccountTab}">
+        <column gap="12" grow="1" width="480">
+          <row gap="8">
+            <button size="sm" variant="ghost" on-press="reload_auth">Reload</button>
+            <if test="{canLogout}">
+              <button size="sm" variant="secondary" on-press="logout_selected">Logout</button>
+            </if>
+          </row>
+          <scroll grow="1" height="200">
+            <column gap="4">
+              <for each="authRows" as="a">
+                <button size="sm" selected="{a.id == selectedAuthId}" on-press="select_auth:{a.id}">
+                  {a.provider} · {a.credType}
+                </button>
+              </for>
+            </column>
+          </scroll>
+          <separator />
+          <text>API key (stored in ~/.pi/agent/auth.json)</text>
+          <text-field label="Provider" text="{apiKeyProvider}" placeholder="openai" on-input="api_key_provider_edit" />
+          <text-field label="API key" text="{apiKeyValue}" placeholder="sk-…" on-input="api_key_value_edit" />
+          <button variant="primary" on-press="save_api_key">Save API key</button>
+          <text wrap="true">{loginHint}</text>
+        </column>
+      </if>
+    </column>
+  </if>
+
   <status-bar>{statusLine}</status-bar>
 </column>
+<if test="{chromeDim >= 1}">
+  <panel background="scrim" />
+</if>
+<if test="{chromeDim >= 2}">
+  <panel background="scrim" />
+</if>
+</stack>
