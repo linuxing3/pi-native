@@ -11,29 +11,22 @@ export TEMP="${TEMP:-$ROOT/.tmp}"
 mkdir -p "$TMP"
 
 if [[ "${RUNNER_OS:-}" == "Windows" ]]; then
-  # Retry EPERM on .o.tmp publish (Defender / indexer file locks).
+  # LLVM clang on Windows lacks POSIX ssize_t used by scriptc runtime headers.
+  # Zig's bundled mingw toolchain is the supported Windows driver.
+  export SCRIPTC_CC=zigcc
+  unset CC || true
+
   RETRY_JS="$ROOT/scripts/windows-fs-retry.cjs"
   if [[ -f "$RETRY_JS" ]]; then
-    # Prefer Windows path for Node on GitHub-hosted runners.
     if command -v cygpath >/dev/null 2>&1; then
-      RETRY_JS="$(cygpath -w "$RETRY_JS")"
+      RETRY_JS="$(cygpath -m "$RETRY_JS")"
     fi
-    export NODE_OPTIONS="${NODE_OPTIONS:-} --require ${RETRY_JS}"
-  fi
-fi
-
-if [[ -n "${LLVM_PATH:-}" ]]; then
-  if [[ -x "${LLVM_PATH}/bin/clang.exe" ]]; then
-    export PATH="${LLVM_PATH}/bin:${PATH}"
-    export CC="${LLVM_PATH}/bin/clang.exe"
-  elif [[ -x "${LLVM_PATH}/bin/clang" ]]; then
-    export PATH="${LLVM_PATH}/bin:${PATH}"
-    export CC="${LLVM_PATH}/bin/clang"
+    export NODE_OPTIONS="${NODE_OPTIONS:+${NODE_OPTIONS} }--require=${RETRY_JS}"
   fi
 fi
 
 echo "zig=$(command -v zig || true) $(zig version 2>/dev/null || true)"
-echo "clang=$(command -v clang || command -v clang.exe || true)"
+echo "SCRIPTC_CC=${SCRIPTC_CC:-}"
 echo "TMP=$TMP TEMP=$TEMP TMPDIR=$TMPDIR"
 echo "NODE_OPTIONS=${NODE_OPTIONS:-}"
 node -e "console.log('node.tmpdir='+require('os').tmpdir())"
@@ -44,7 +37,7 @@ if [[ -n "${TARGET:-}" ]]; then
   build_args+=(-Dtarget="${TARGET}")
 fi
 
-attempts="${NATIVE_BUILD_ATTEMPTS:-3}"
+attempts="${NATIVE_BUILD_ATTEMPTS:-5}"
 n=1
 while true; do
   echo "::group::native build attempt ${n}/${attempts}"
