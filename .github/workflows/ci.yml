@@ -40,6 +40,9 @@ jobs:
       - name: Install npm deps
         run: npm ci
 
+      - name: Apply native-sdk patches
+        run: bash scripts/apply-native-sdk-patches.sh
+
       - name: Install Linux build deps
         if: runner.os == 'Linux'
         run: |
@@ -55,9 +58,6 @@ jobs:
     name: Build (${{ matrix.artifact }})
     needs: check
     runs-on: ${{ matrix.os }}
-    # Native SDK 0.9.5 + Zig 0.16 cannot link TS cores on Windows
-    # ("coff does not support linking multiple objects into one").
-    continue-on-error: ${{ matrix.artifact == 'windows-x64' }}
     strategy:
       fail-fast: false
       matrix:
@@ -92,6 +92,9 @@ jobs:
 
       - name: Install npm deps
         run: npm ci
+
+      - name: Apply native-sdk patches
+        run: bash scripts/apply-native-sdk-patches.sh
 
       - name: Install Linux build deps
         if: runner.os == 'Linux'

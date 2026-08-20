@@ -1,0 +1,18 @@
+diff --git a/build/app.zig b/build/app.zig
+--- a/build/app.zig
++++ b/build/app.zig
+@@ -1771,6 +1771,14 @@
+     // cached object plus the tiny generated markup-data object. A markup edit
+     // therefore avoids re-analyzing the SDK and app runner entirely.
+     const exe_root = if (ts_stage) |stage| root: {
++        // Windows/COFF cannot fold a multi-member scriptc archive into one
++        // object (`coff does not support linking multiple objects into one`).
++        // Skip the app-code cache split and link the archive into the exe.
++        if (target.result.os.tag == .windows) {
++            app_mod.addObject(markupDataObject(b, target, app_optimize, stage.markup_c));
++            addPlatformLinkSearchPaths(b, selected_platform, web_engine, cef_dir, app_mod);
++            break :root app_mod;
++        }
+         const app_code = b.addObject(.{
+             .name = b.fmt("{s}-app-code", .{app_options.name}),
+             .root_module = app_mod,

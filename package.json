@@ -5,5 +5,8 @@
   "dependencies": {
     "@native-sdk/cli": "^0.9.5",
     "@native-sdk/core": "0.9.5"
+  },
+  "scripts": {
+    "postinstall": "bash scripts/apply-native-sdk-patches.sh"
   }
 }
