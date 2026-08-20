@@ -1,6 +1,7 @@
 .native/
 zig-out/
 .zig-cache/
+.tmp/
 node_modules/
 bin/native
 dist/

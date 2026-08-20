@@ -107,10 +107,24 @@ jobs:
         with:
           version: "18.1.8"
 
+      - name: Soften Windows file locks
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE\.tmp" | Out-Null
+          try {
+            Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE -ErrorAction Stop
+            Add-MpPreference -ExclusionPath "$env:GITHUB_WORKSPACE\.tmp" -ErrorAction Stop
+            Add-MpPreference -ExclusionProcess "clang.exe","zig.exe","node.exe" -ErrorAction SilentlyContinue
+          } catch {
+            Write-Host "Defender exclusion skipped: $_"
+          }
+
       - name: native build
         env:
           NATIVE_SDK_PATH: ${{ github.workspace }}/node_modules/@native-sdk/cli
-        run: npx --no-install native build --yes
+          NATIVE_BUILD_ATTEMPTS: "3"
+        run: bash scripts/ci-native-build.sh
 
       - name: Package artifact
         env:
