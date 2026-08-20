@@ -64,6 +64,7 @@ jobs:
           - os: windows-latest
             artifact: windows-x64
             platform: windows
+            target: x86_64-windows-msvc
     defaults:
       run:
         shell: bash
@@ -98,10 +99,13 @@ jobs:
             Set-MpPreference -DisableRealtimeMonitoring $true -ErrorAction SilentlyContinue
             Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE -ErrorAction SilentlyContinue
             Add-MpPreference -ExclusionPath $tmp -ErrorAction SilentlyContinue
-            Add-MpPreference -ExclusionProcess @('clang.exe','zig.exe','node.exe','lld.exe') -ErrorAction SilentlyContinue
+            Add-MpPreference -ExclusionProcess @('clang.exe','zig.exe','node.exe','lld.exe','cl.exe','link.exe') -ErrorAction SilentlyContinue
           } catch {
             Write-Host "Defender softens skipped: $_"
           }
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
 
       - name: native check
         env:
@@ -113,6 +117,7 @@ jobs:
           NATIVE_SDK_PATH: ${{ github.workspace }}/node_modules/@native-sdk/cli
           NATIVE_BUILD_ATTEMPTS: "5"
           SCRIPTC_CC: zigcc
+          TARGET: ${{ matrix.target }}
           TMP: ${{ github.workspace }}/.tmp
           TEMP: ${{ github.workspace }}/.tmp
           TMPDIR: ${{ github.workspace }}/.tmp
