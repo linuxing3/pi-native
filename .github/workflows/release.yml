@@ -61,9 +61,11 @@ jobs:
           - os: macos-14
             artifact: macos-arm64
             platform: macos
-          - os: windows-latest
+          # Native Windows scriptc hits persistent EPERM on .o.tmp; cross from Linux.
+          - os: ubuntu-latest
             artifact: windows-x64
             platform: windows
+            target: x86_64-windows-gnu
     defaults:
       run:
         shell: bash
@@ -88,43 +90,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libgtk-4-dev pkg-config clang
 
-      - name: Install LLVM (Windows)
-        if: runner.os == 'Windows'
-        uses: KyleMayes/install-llvm-action@v2
-        with:
-          version: "18.1.8"
-
-      - name: Soften Windows file locks
-        if: runner.os == 'Windows'
-        shell: powershell
-        run: |
-          $tmp = Join-Path $env:GITHUB_WORKSPACE '.tmp'
-          New-Item -ItemType Directory -Force -Path $tmp | Out-Null
-          $env:TMP = $tmp
-          $env:TEMP = $tmp
-          try {
-            Set-MpPreference -DisableRealtimeMonitoring $true -ErrorAction SilentlyContinue
-            Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE -ErrorAction SilentlyContinue
-            Add-MpPreference -ExclusionPath $tmp -ErrorAction SilentlyContinue
-            Add-MpPreference -ExclusionPath $env:TEMP -ErrorAction SilentlyContinue
-            Add-MpPreference -ExclusionProcess @('clang.exe','zig.exe','node.exe','lld.exe') -ErrorAction SilentlyContinue
-          } catch {
-            Write-Host "Defender softens skipped: $_"
-          }
-          Write-Host "TEMP=$env:TEMP TMP=$env:TMP"
-
       - name: native check
         env:
           NATIVE_SDK_PATH: ${{ github.workspace }}/node_modules/@native-sdk/cli
-          TMP: ${{ github.workspace }}/.tmp
-          TEMP: ${{ github.workspace }}/.tmp
-          TMPDIR: ${{ github.workspace }}/.tmp
         run: npx --no-install native check
 
       - name: native build
         env:
           NATIVE_SDK_PATH: ${{ github.workspace }}/node_modules/@native-sdk/cli
-          NATIVE_BUILD_ATTEMPTS: "5"
+          NATIVE_BUILD_ATTEMPTS: "3"
+          TARGET: ${{ matrix.target }}
           TMP: ${{ github.workspace }}/.tmp
           TEMP: ${{ github.workspace }}/.tmp
           TMPDIR: ${{ github.workspace }}/.tmp
@@ -185,7 +160,7 @@ jobs:
             ## Assets
             - `linux-x64` / `linux-arm64` — tarball with binary + `scripts/pi_bridge.py`
             - `macos-arm64` — packaged app (`.app` / DMG when available)
-            - `windows-x64` — zip with `.exe` + bridge script
+            - `windows-x64` — zip with `.exe` (cross-built `x86_64-windows-gnu` from Linux) + bridge script
 
             Set `PI_NATIVE_ROOT` to the extracted directory (or keep the bundled layout) and ensure `pi` + `python3` are on `PATH`.
         env:
