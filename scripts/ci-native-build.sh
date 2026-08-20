@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# native build wrapper for CI. Optional TARGET=x86_64-windows-gnu for cross builds.
+# native build wrapper for CI.
 set -euo pipefail
 
 ROOT="${GITHUB_WORKSPACE:-$(pwd)}"
@@ -9,6 +9,18 @@ export TMPDIR="${TMPDIR:-$ROOT/.tmp}"
 export TMP="${TMP:-$ROOT/.tmp}"
 export TEMP="${TEMP:-$ROOT/.tmp}"
 mkdir -p "$TMP"
+
+if [[ "${RUNNER_OS:-}" == "Windows" ]]; then
+  # Retry EPERM on .o.tmp publish (Defender / indexer file locks).
+  RETRY_JS="$ROOT/scripts/windows-fs-retry.cjs"
+  if [[ -f "$RETRY_JS" ]]; then
+    # Prefer Windows path for Node on GitHub-hosted runners.
+    if command -v cygpath >/dev/null 2>&1; then
+      RETRY_JS="$(cygpath -w "$RETRY_JS")"
+    fi
+    export NODE_OPTIONS="${NODE_OPTIONS:-} --require ${RETRY_JS}"
+  fi
+fi
 
 if [[ -n "${LLVM_PATH:-}" ]]; then
   if [[ -x "${LLVM_PATH}/bin/clang.exe" ]]; then
@@ -23,6 +35,7 @@ fi
 echo "zig=$(command -v zig || true) $(zig version 2>/dev/null || true)"
 echo "clang=$(command -v clang || command -v clang.exe || true)"
 echo "TMP=$TMP TEMP=$TEMP TMPDIR=$TMPDIR"
+echo "NODE_OPTIONS=${NODE_OPTIONS:-}"
 node -e "console.log('node.tmpdir='+require('os').tmpdir())"
 
 build_args=(build --yes)

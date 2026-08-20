@@ -61,7 +61,7 @@ Set `PI_NATIVE_ROOT` and run from a session with a working `DISPLAY` (X11). The 
 
 ## Releases
 
-GitHub Actions builds Linux (x64 + arm64), macOS (arm64), and Windows (x64) on every `v*` tag (and via **Actions → Release → Run workflow**).
+GitHub Actions builds Linux (x64 + arm64), macOS (arm64), and Windows (x64, cross-compiled from Linux as `x86_64-windows-gnu`) on every `v*` tag (and via **Actions → Release → Run workflow**).
 
 ```sh
 git tag v0.1.0

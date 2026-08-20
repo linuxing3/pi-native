@@ -68,11 +68,9 @@ jobs:
           - os: macos-14
             artifact: macos-arm64
             platform: macos
-          # Native Windows scriptc hits persistent EPERM on .o.tmp; cross from Linux.
-          - os: ubuntu-latest
+          - os: windows-latest
             artifact: windows-x64
             platform: windows
-            target: x86_64-windows-gnu
     defaults:
       run:
         shell: bash
@@ -97,11 +95,31 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libgtk-4-dev pkg-config clang
 
+      - name: Install LLVM (Windows)
+        if: runner.os == 'Windows'
+        uses: KyleMayes/install-llvm-action@v2
+        with:
+          version: "18.1.8"
+
+      - name: Soften Windows file locks
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $tmp = Join-Path $env:GITHUB_WORKSPACE '.tmp'
+          New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+          try {
+            Set-MpPreference -DisableRealtimeMonitoring $true -ErrorAction SilentlyContinue
+            Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE -ErrorAction SilentlyContinue
+            Add-MpPreference -ExclusionPath $tmp -ErrorAction SilentlyContinue
+            Add-MpPreference -ExclusionProcess @('clang.exe','zig.exe','node.exe','lld.exe','llvm-ar.exe') -ErrorAction SilentlyContinue
+          } catch {
+            Write-Host "Defender softens skipped: $_"
+          }
+
       - name: native build
         env:
           NATIVE_SDK_PATH: ${{ github.workspace }}/node_modules/@native-sdk/cli
-          NATIVE_BUILD_ATTEMPTS: "3"
-          TARGET: ${{ matrix.target }}
+          NATIVE_BUILD_ATTEMPTS: "5"
           TMP: ${{ github.workspace }}/.tmp
           TEMP: ${{ github.workspace }}/.tmp
           TMPDIR: ${{ github.workspace }}/.tmp
