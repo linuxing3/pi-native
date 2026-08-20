@@ -61,7 +61,9 @@ Set `PI_NATIVE_ROOT` and run from a session with a working `DISPLAY` (X11). The 
 
 ## Releases
 
-GitHub Actions builds Linux (x64 + arm64), macOS (arm64), and Windows (x64, cross-compiled from Linux as `x86_64-windows-gnu`) on every `v*` tag (and via **Actions → Release → Run workflow**).
+GitHub Actions builds Linux (x64 + arm64), macOS (arm64), and attempts Windows (x64) on every `v*` tag (and via **Actions → Release → Run workflow**).
+
+**Windows note:** Native SDK 0.9.5 + Zig 0.16 currently fail linking TypeScript cores on Windows (`coff does not support linking multiple objects into one`). CI still runs `native check` on Windows; the Windows binary job is non-blocking until upstream fixes that. Tracked similarly in [vercel-labs/native#365](https://github.com/vercel-labs/native/issues/365).
 
 ```sh
 git tag v0.1.0
