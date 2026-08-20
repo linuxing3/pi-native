@@ -111,19 +111,24 @@ jobs:
         if: runner.os == 'Windows'
         shell: powershell
         run: |
-          New-Item -ItemType Directory -Force -Path "$env:GITHUB_WORKSPACE\.tmp" | Out-Null
+          $tmp = Join-Path $env:GITHUB_WORKSPACE '.tmp'
+          New-Item -ItemType Directory -Force -Path $tmp | Out-Null
           try {
-            Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE -ErrorAction Stop
-            Add-MpPreference -ExclusionPath "$env:GITHUB_WORKSPACE\.tmp" -ErrorAction Stop
-            Add-MpPreference -ExclusionProcess "clang.exe","zig.exe","node.exe" -ErrorAction SilentlyContinue
+            Set-MpPreference -DisableRealtimeMonitoring $true -ErrorAction SilentlyContinue
+            Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE -ErrorAction SilentlyContinue
+            Add-MpPreference -ExclusionPath $tmp -ErrorAction SilentlyContinue
+            Add-MpPreference -ExclusionProcess @('clang.exe','zig.exe','node.exe','lld.exe') -ErrorAction SilentlyContinue
           } catch {
-            Write-Host "Defender exclusion skipped: $_"
+            Write-Host "Defender softens skipped: $_"
           }
 
       - name: native build
         env:
           NATIVE_SDK_PATH: ${{ github.workspace }}/node_modules/@native-sdk/cli
-          NATIVE_BUILD_ATTEMPTS: "3"
+          NATIVE_BUILD_ATTEMPTS: "5"
+          TMP: ${{ github.workspace }}/.tmp
+          TEMP: ${{ github.workspace }}/.tmp
+          TMPDIR: ${{ github.workspace }}/.tmp
         run: bash scripts/ci-native-build.sh
 
       - name: Package artifact

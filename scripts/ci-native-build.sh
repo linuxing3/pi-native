@@ -3,12 +3,25 @@
 set -euo pipefail
 
 ROOT="${GITHUB_WORKSPACE:-$(pwd)}"
-mkdir -p "$ROOT/.tmp" "$ROOT/.zig-cache"
+# Prefer a short path on Windows (Defender + MAX_PATH quirks).
+if [[ "${RUNNER_OS:-}" == "Windows" ]]; then
+  ROOT_WIN="$(cygpath -w "$ROOT" 2>/dev/null || echo "$ROOT")"
+  TMP_ROOT="${ROOT}/.tmp"
+  mkdir -p "$TMP_ROOT"
+  # Node os.tmpdir() on Windows reads TMP then TEMP (not TMPDIR).
+  export TMP="$TMP_ROOT"
+  export TEMP="$TMP_ROOT"
+  export TMPDIR="$TMP_ROOT"
+  # Also clear user temp leftovers that may still be referenced.
+  export USERPROFILE_TMP="$TMP_ROOT"
+else
+  mkdir -p "$ROOT/.tmp" "$ROOT/.zig-cache"
+  export TMPDIR="$ROOT/.tmp"
+  export TMP="$ROOT/.tmp"
+  export TEMP="$ROOT/.tmp"
+fi
 
-# Keep scriptc's mkdtemp(os.tmpdir()) off Defender-hot system Temp.
-export TMPDIR="$ROOT/.tmp"
-export TMP="$ROOT/.tmp"
-export TEMP="$ROOT/.tmp"
+mkdir -p "$ROOT/.zig-cache"
 
 # Prefer LLVM clang when install-llvm-action set LLVM_PATH.
 if [[ -n "${LLVM_PATH:-}" ]]; then
@@ -23,9 +36,11 @@ fi
 
 echo "zig=$(command -v zig || true) $(zig version 2>/dev/null || true)"
 echo "clang=$(command -v clang || command -v clang.exe || true)"
-echo "TMPDIR=$TMPDIR"
+echo "TMP=$TMP"
+echo "TEMP=$TEMP"
+node -e "console.log('node.tmpdir='+require('os').tmpdir())"
 
-attempts="${NATIVE_BUILD_ATTEMPTS:-3}"
+attempts="${NATIVE_BUILD_ATTEMPTS:-5}"
 n=1
 while true; do
   echo "::group::native build attempt ${n}/${attempts}"
@@ -42,10 +57,10 @@ while true; do
     exit "$ec"
   fi
   echo "native build failed (exit ${ec}); clearing caches and retrying..." >&2
-  rm -rf "$ROOT/.tmp"/* "$ROOT/.native/build" 2>/dev/null || true
-  # Keep zig package cache; drop object temps that may be locked.
+  rm -rf "$ROOT/.native/build" 2>/dev/null || true
+  # Drop temp objects; ignore busy files.
   find "$ROOT/.tmp" -mindepth 1 -delete 2>/dev/null || true
   mkdir -p "$ROOT/.tmp"
   n=$((n + 1))
-  sleep 2
+  sleep $((n * 2))
 done

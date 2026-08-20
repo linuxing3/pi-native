@@ -94,15 +94,41 @@ jobs:
         with:
           version: "18.1.8"
 
+      - name: Soften Windows file locks
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $tmp = Join-Path $env:GITHUB_WORKSPACE '.tmp'
+          New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+          $env:TMP = $tmp
+          $env:TEMP = $tmp
+          try {
+            Set-MpPreference -DisableRealtimeMonitoring $true -ErrorAction SilentlyContinue
+            Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE -ErrorAction SilentlyContinue
+            Add-MpPreference -ExclusionPath $tmp -ErrorAction SilentlyContinue
+            Add-MpPreference -ExclusionPath $env:TEMP -ErrorAction SilentlyContinue
+            Add-MpPreference -ExclusionProcess @('clang.exe','zig.exe','node.exe','lld.exe') -ErrorAction SilentlyContinue
+          } catch {
+            Write-Host "Defender softens skipped: $_"
+          }
+          Write-Host "TEMP=$env:TEMP TMP=$env:TMP"
+
       - name: native check
         env:
           NATIVE_SDK_PATH: ${{ github.workspace }}/node_modules/@native-sdk/cli
+          TMP: ${{ github.workspace }}/.tmp
+          TEMP: ${{ github.workspace }}/.tmp
+          TMPDIR: ${{ github.workspace }}/.tmp
         run: npx --no-install native check
 
       - name: native build
         env:
           NATIVE_SDK_PATH: ${{ github.workspace }}/node_modules/@native-sdk/cli
-        run: npx --no-install native build --yes
+          NATIVE_BUILD_ATTEMPTS: "5"
+          TMP: ${{ github.workspace }}/.tmp
+          TEMP: ${{ github.workspace }}/.tmp
+          TMPDIR: ${{ github.workspace }}/.tmp
+        run: bash scripts/ci-native-build.sh
 
       - name: Package artifact
         env:
