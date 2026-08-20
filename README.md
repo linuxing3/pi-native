@@ -63,7 +63,7 @@ Set `PI_NATIVE_ROOT` and run from a session with a working `DISPLAY` (X11). The 
 
 GitHub Actions builds Linux (x64 + arm64), macOS (arm64), and Windows (x64) on every `v*` tag (and via **Actions → Release → Run workflow**).
 
-Windows builds apply a small local patch to `@native-sdk/cli` so the TypeScript core archive is linked into the exe instead of being folded into one COFF object (upstream Zig error: `coff does not support linking multiple objects into one`).
+Windows CI targets `x86_64-windows-gnu` and applies a small local patch to `@native-sdk/cli` that skips the app-code object cache split (Zig COFF cannot merge the scriptc archive + multiple C++ hosts into one `.obj`) and defines `NOMINMAX` for the Windows hosts.
 
 ```sh
 git tag v0.1.0

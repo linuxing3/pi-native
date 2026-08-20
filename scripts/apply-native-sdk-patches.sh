@@ -10,7 +10,7 @@ if [[ ! -f "$TARGET" ]]; then
   exit 0
 fi
 
-if grep -q 'Windows/COFF cannot fold a multi-member scriptc archive' "$TARGET"; then
+if grep -q 'Windows/COFF cannot fold multiple inputs into one object' "$TARGET"; then
   echo "native-sdk Windows COFF patch already applied"
   exit 0
 fi

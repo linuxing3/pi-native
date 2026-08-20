@@ -64,7 +64,7 @@ jobs:
           - os: windows-latest
             artifact: windows-x64
             platform: windows
-            target: x86_64-windows-msvc
+            target: x86_64-windows-gnu
     defaults:
       run:
         shell: bash
@@ -106,9 +106,6 @@ jobs:
           } catch {
             Write-Host "Defender softens skipped: $_"
           }
-
-      - uses: ilammy/msvc-dev-cmd@v1
-        if: runner.os == 'Windows'
 
       - name: native check
         env:
