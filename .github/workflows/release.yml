@@ -15,6 +15,7 @@ permissions:
 
 env:
   NATIVE_CLI_VERSION: "0.9.5"
+  ZIG_VERSION: "0.16.0"
 
 jobs:
   version:
@@ -73,6 +74,10 @@ jobs:
         with:
           node-version: "24"
           cache: npm
+
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: ${{ env.ZIG_VERSION }}
 
       - name: Install npm deps
         run: npm ci
