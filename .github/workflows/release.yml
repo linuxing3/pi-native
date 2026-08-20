@@ -88,12 +88,6 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libgtk-4-dev pkg-config clang
 
-      - name: Install LLVM (Windows)
-        if: runner.os == 'Windows'
-        uses: KyleMayes/install-llvm-action@v2
-        with:
-          version: "18.1.8"
-
       - name: Soften Windows file locks
         if: runner.os == 'Windows'
         shell: powershell
@@ -104,7 +98,7 @@ jobs:
             Set-MpPreference -DisableRealtimeMonitoring $true -ErrorAction SilentlyContinue
             Add-MpPreference -ExclusionPath $env:GITHUB_WORKSPACE -ErrorAction SilentlyContinue
             Add-MpPreference -ExclusionPath $tmp -ErrorAction SilentlyContinue
-            Add-MpPreference -ExclusionProcess @('clang.exe','zig.exe','node.exe','lld.exe','llvm-ar.exe') -ErrorAction SilentlyContinue
+            Add-MpPreference -ExclusionProcess @('clang.exe','zig.exe','node.exe','lld.exe') -ErrorAction SilentlyContinue
           } catch {
             Write-Host "Defender softens skipped: $_"
           }
@@ -118,6 +112,7 @@ jobs:
         env:
           NATIVE_SDK_PATH: ${{ github.workspace }}/node_modules/@native-sdk/cli
           NATIVE_BUILD_ATTEMPTS: "5"
+          SCRIPTC_CC: zigcc
           TMP: ${{ github.workspace }}/.tmp
           TEMP: ${{ github.workspace }}/.tmp
           TMPDIR: ${{ github.workspace }}/.tmp
