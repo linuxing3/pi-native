@@ -1,18 +1,65 @@
-diff --git a/build/app.zig b/build/app.zig
 --- a/build/app.zig
 +++ b/build/app.zig
-@@ -1771,6 +1771,14 @@
-     // cached object plus the tiny generated markup-data object. A markup edit
-     // therefore avoids re-analyzing the SDK and app runner entirely.
-     const exe_root = if (ts_stage) |stage| root: {
-+        // Windows/COFF cannot fold a multi-member scriptc archive into one
-+        // object (`coff does not support linking multiple objects into one`).
-+        // Skip the app-code cache split and link the archive into the exe.
-+        if (target.result.os.tag == .windows) {
-+            app_mod.addObject(markupDataObject(b, target, app_optimize, stage.markup_c));
-+            addPlatformLinkSearchPaths(b, selected_platform, web_engine, cef_dir, app_mod);
-+            break :root app_mod;
+@@ -1765,7 +1765,10 @@
+     options.addOption(bool, "web_layer", web_layer);
+     const options_mod = options.createModule();
+ 
+-    const app_mod = appModule(b, dep, target, app_optimize, app_options, manifest_name, options_mod, ts_stage, relational_migrations, app_config);
++    // Windows/COFF cannot fold a multi-member scriptc archive into one object.
++    // Defer archive attachment to the final exe link on that host.
++    const attach_core_archive = !(ts_stage != null and target.result.os.tag == .windows);
++    const app_mod = appModule(b, dep, target, app_optimize, app_options, manifest_name, options_mod, ts_stage, relational_migrations, app_config, attach_core_archive);
+     // TypeScript app code and platform hosts are expensive Zig/Clang semantic
+     // work but do not depend on primary markup bytes. Compile them once into
+     // an object, then make the executable a link-only artifact over that
+@@ -1780,6 +1783,13 @@
+         const link_mod = b.createModule(.{ .target = target, .optimize = app_optimize });
+         link_mod.addObject(app_code);
+         link_mod.addObject(markupDataObject(b, target, app_optimize, stage.markup_c));
++        // Windows: attach the deferred multi-member core archive here (final
++        // PE link), not inside the cached app-code object.
++        if (!attach_core_archive) {
++            link_mod.link_libc = true;
++            link_mod.addObjectFile(stage.archive);
++            if (stage.service_archive) |service_archive| link_mod.addObjectFile(service_archive);
 +        }
-         const app_code = b.addObject(.{
-             .name = b.fmt("{s}-app-code", .{app_options.name}),
-             .root_module = app_mod,
+         // Object dependencies propagate framework/system-library NAMES, but
+         // Zig does not propagate the search paths or rpaths recorded on the
+         // module that produced an object. Restate those path-only facts on
+@@ -1846,7 +1856,7 @@
+     // the production app module feeds the cached app-code object and must not
+     // absorb the separately linked markup data object.
+     const test_app_mod = if (ts_stage != null or app_optimize != optimize)
+-        appModule(b, dep, target, optimize, app_options, manifest_name, options_mod, ts_stage, relational_migrations, app_config)
++        appModule(b, dep, target, optimize, app_options, manifest_name, options_mod, ts_stage, relational_migrations, app_config, true)
+     else
+         app_mod;
+     if (ts_stage) |stage| test_app_mod.addObject(markupDataObject(b, target, optimize, stage.markup_c));
+@@ -2022,7 +2032,7 @@
+     };
+ }
+ 
+-fn appModule(b: *std.Build, dep: *std.Build.Dependency, target: std.Build.ResolvedTarget, optimize: std.builtin.OptimizeMode, app_options: AppOptions, manifest_name: []const u8, options_mod: *std.Build.Module, ts_stage: ?TsCoreStage, relational_migrations: std.Build.LazyPath, app_config: AppManifestBuildConfig) *std.Build.Module {
++fn appModule(b: *std.Build, dep: *std.Build.Dependency, target: std.Build.ResolvedTarget, optimize: std.builtin.OptimizeMode, app_options: AppOptions, manifest_name: []const u8, options_mod: *std.Build.Module, ts_stage: ?TsCoreStage, relational_migrations: std.Build.LazyPath, app_config: AppManifestBuildConfig, attach_core_archive: bool) *std.Build.Module {
+     const native_sdk_mod = nativeSdkModuleWithTerminal(b, dep, target, optimize, app_options.terminal_sessions);
+     const runner_mod = b.createModule(.{
+         .root_source_file = dep.path("src/app_runner/root.zig"),
+@@ -2058,10 +2068,14 @@
+         // The compiled-core archive links behind the staged mirror; the
+         // toolchain's runtime needs libc.
+         app_mod.link_libc = true;
+-        app_mod.addObjectFile(stage.archive);
+-        // The in-process service archive links beside it (distinct symbol
+-        // prefix; its runtime internals are localized).
+-        if (stage.service_archive) |service_archive| app_mod.addObjectFile(service_archive);
++        // On Windows/COFF, callers may defer attaching the multi-member archive
++        // until the final executable link (build-obj cannot ingest it).
++        if (attach_core_archive) {
++            app_mod.addObjectFile(stage.archive);
++            // The in-process service archive links beside it (distinct symbol
++            // prefix; its runtime internals are localized).
++            if (stage.service_archive) |service_archive| app_mod.addObjectFile(service_archive);
++        }
+     }
+     if (app_config.sqlite_capability) {
+         // `store` and the relational `sqlite` tier share this exact object.
