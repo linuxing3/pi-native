@@ -1,0 +1,117 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NATIVE_CLI_VERSION: "0.9.5"
+
+jobs:
+  check:
+    name: Check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-14, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install npm deps
+        run: npm ci
+
+      - name: Install Linux build deps
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-dev pkg-config clang
+
+      - name: Install LLVM (Windows)
+        if: runner.os == 'Windows'
+        uses: KyleMayes/install-llvm-action@v2
+        with:
+          version: "18.1.8"
+
+      - name: native check
+        env:
+          NATIVE_SDK_PATH: ${{ github.workspace }}/node_modules/@native-sdk/cli
+        run: npx --no-install native check
+
+  build:
+    name: Build (${{ matrix.artifact }})
+    needs: check
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            artifact: linux-x64
+            platform: linux
+          - os: ubuntu-24.04-arm
+            artifact: linux-arm64
+            platform: linux
+          - os: macos-14
+            artifact: macos-arm64
+            platform: macos
+          - os: windows-latest
+            artifact: windows-x64
+            platform: windows
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install npm deps
+        run: npm ci
+
+      - name: Install Linux build deps
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-dev pkg-config clang
+
+      - name: Install LLVM (Windows)
+        if: runner.os == 'Windows'
+        uses: KyleMayes/install-llvm-action@v2
+        with:
+          version: "18.1.8"
+
+      - name: native build
+        env:
+          NATIVE_SDK_PATH: ${{ github.workspace }}/node_modules/@native-sdk/cli
+        run: npx --no-install native build --yes
+
+      - name: Package artifact
+        env:
+          ARTIFACT: ${{ matrix.artifact }}
+          PLATFORM: ${{ matrix.platform }}
+          NATIVE_SDK_PATH: ${{ github.workspace }}/node_modules/@native-sdk/cli
+        run: bash scripts/ci-package.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pi-native-${{ matrix.artifact }}
+          path: dist/pi-native-${{ matrix.artifact }}.*
+          if-no-files-found: error

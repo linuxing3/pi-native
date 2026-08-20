@@ -1,0 +1,44 @@
+{
+  "$schema": "https://schema.native-sdk.dev/app/v1.json",
+  "id": "dev.native_sdk.pi-native",
+  "name": "pi-native",
+  "display_name": "Pi Native",
+  "description": "Native SDK desktop shell for the pi coding agent (JSONL sessions + CLI).",
+  "version": "0.1.0",
+  "icons": ["assets/icon.png"],
+  "platforms": ["linux", "macos", "windows"],
+  "permissions": ["view", "command", "filesystem", "notifications"],
+  "capabilities": ["native_views", "gpu_surfaces", "notifications"],
+  "shell": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Pi Native",
+        "width": 1100,
+        "height": 720,
+        "views": [
+          {
+            "label": "main-canvas",
+            "kind": "gpu_surface",
+            "fill": true,
+            "role": "Pi Native canvas",
+            "accessibility_label": "Pi Native",
+            "gpu_backend": "software",
+            "gpu_pixel_format": "bgra8_unorm",
+            "gpu_present_mode": "timer",
+            "gpu_alpha_mode": "opaque",
+            "gpu_color_space": "srgb",
+            "gpu_vsync": true
+          }
+        ]
+      }
+    ]
+  },
+  "security": {
+    "navigation": {
+      "allowed_origins": ["zero://app", "zero://inline"],
+      "external_links": { "action": "deny" }
+    }
+  },
+  "web_engine": "system"
+}

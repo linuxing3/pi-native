@@ -1,0 +1,9 @@
+.native/
+zig-out/
+.zig-cache/
+node_modules/
+bin/native
+dist/
+release/
+.DS_Store
+*.log

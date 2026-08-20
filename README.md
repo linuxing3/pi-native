@@ -1,0 +1,75 @@
+# Pi Native
+
+Codex-style desktop shell for the [`pi`](https://github.com/earendil-works/pi) coding agent, built with [Native SDK](https://native-sdk.dev/) (no Electron).
+
+Inspired by [pi-gui](https://github.com/minghinmatthewlam/pi-gui): threaded session timeline, workspace sidebar, composer. This MVP drives the existing `pi` CLI and reads `~/.pi/agent/sessions/**/*.jsonl` as the source of truth — it does not embed `@earendil-works/pi-coding-agent`.
+
+## Requirements
+
+- Node.js 24+ (for `native` CLI / TypeScript check)
+- Zig 0.16 (downloaded by `native` on first build)
+- GTK4 + pkg-config + clang (Linux build)
+- `pi` on PATH (Home Manager shim at `~/.local/bin/pi` preferred)
+- Python 3 (session bridge)
+
+**UOS Desktop 20:** stock GTK3 / glibc 2.28 cannot build Native SDK apps. Use the NixOS install on `/mnt` (or another GTK4 host).
+
+## Quick start (NixOS on `/mnt`)
+
+From UOS, with the NixOS tree mounted:
+
+```sh
+export PI_NATIVE_ROOT=/share/data/sources/pi-native
+sudo /share/data/sources/home-config/disko/nixos-enter-uos.sh --root /mnt \
+  --command "bash $PI_NATIVE_ROOT/scripts/nixos-dev.sh"
+```
+
+One-shot check + release build (needs `clang` in the shell):
+
+```sh
+sudo /share/data/sources/home-config/disko/nixos-enter-uos.sh --root /mnt \
+  --command "bash -lc 'export HOME=/home/Designers; nix-shell -I nixpkgs=flake:nixpkgs -p nodejs_24 gtk4 pkg-config clang --run \"bash $PI_NATIVE_ROOT/scripts/nixos-build.sh\"'"
+```
+
+Or on a booted NixOS / GTK4 machine:
+
+```sh
+cd /share/data/sources/pi-native
+export PI_NATIVE_ROOT="$PWD"
+./scripts/nixos-dev.sh
+```
+
+Set `PI_NATIVE_ROOT` and run from a session with a working `DISPLAY` (X11). The binary is `zig-out/bin/pi-native`.
+
+## Features (MVP)
+
+- List workspaces and sessions from `~/.pi/agent/sessions`
+- Timeline of user / assistant / tool rows from JSONL
+- Composer: Send continues the selected session via `pi -p --session …`
+- New session in the selected workspace cwd
+- Cancel in-flight run; desktop notification when a run finishes
+
+## Layout
+
+| Path | Role |
+| --- | --- |
+| `src/core.ts` | Model / Msg / update |
+| `src/app.native` | UI markup |
+| `scripts/pi_bridge.py` | JSONL ↔ tab-separated lines for the Native core |
+| `scripts/nixos-dev.sh` | GTK4 nix-shell + stub-ld wrapper + `native dev` |
+| `scripts/nixos-build.sh` | Same wrap + `native check` / `native build` |
+
+## Releases
+
+GitHub Actions builds Linux (x64 + arm64), macOS (arm64), and Windows (x64) on every `v*` tag (and via **Actions → Release → Run workflow**).
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+Artifacts land on the GitHub Releases page with `SHA256SUMS.txt`.
+
+## CI
+
+Pushes and PRs to `main` run `native check` on Ubuntu / macOS / Windows and build package artifacts for each platform.

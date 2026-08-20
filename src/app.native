@@ -1,0 +1,57 @@
+<!-- Pi Native: workspace/session sidebar + timeline + composer -->
+<column background="background">
+  <row height="44" padding="10" gap="10" cross="center" background="surface" window-drag="true">
+    <text grow="1">{workspaceTitle}</text>
+    <button size="sm" variant="ghost" on-press="refresh">Refresh</button>
+    <button size="sm" variant="secondary" on-press="new_session">New</button>
+  </row>
+  <separator />
+  <row grow="1">
+    <column width="240" gap="8" padding="10" background="surface">
+      <text>Workspaces</text>
+      <scroll grow="1">
+        <column gap="4">
+          <for each="workspaces" as="w">
+            <button size="sm" selected="{w.id == selectedWorkspaceId}" on-press="select_workspace:{w.id}">
+              {w.display} ({w.countLabel})
+            </button>
+          </for>
+        </column>
+      </scroll>
+      <text>Sessions</text>
+      <scroll grow="1">
+        <column gap="4">
+          <for each="sessions" as="s">
+            <button size="sm" selected="{s.id == selectedSessionId}" on-press="select_session:{s.id}">
+              {s.preview}
+            </button>
+          </for>
+        </column>
+      </scroll>
+    </column>
+    <separator />
+    <column grow="1" gap="8" padding="12">
+      <row gap="8" cross="center">
+        <text grow="1">{sessionTitle}</text>
+        <if test="{canCancel}">
+          <button size="sm" variant="ghost" on-press="cancel_run">Cancel</button>
+        </if>
+      </row>
+      <scroll grow="1">
+        <column gap="8">
+          <for each="items" as="item">
+            <column gap="2" padding="8" background="surface">
+              <text>{item.kind} · {item.label}</text>
+              <text>{item.body}</text>
+            </column>
+          </for>
+        </column>
+      </scroll>
+      <row gap="8" cross="end">
+        <text-field text="{draft}" placeholder="Message pi…" on-input="draft_edit" on-submit="send" grow="1" />
+        <button variant="primary" on-press="send">Send</button>
+      </row>
+    </column>
+  </row>
+  <status-bar>{statusLine}</status-bar>
+</column>
