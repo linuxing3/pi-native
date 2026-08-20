@@ -73,3 +73,7 @@ Artifacts land on the GitHub Releases page with `SHA256SUMS.txt`.
 ## CI
 
 Pushes and PRs to `main` run `native check` on Ubuntu / macOS / Windows and build package artifacts for each platform.
+
+## Out of scope (for later)
+
+Worktrees, PTY terminal, inline diffs, multi-agent orchestration, settings/OAuth UI (use `pi auth` / existing `~/.pi/agent`).
