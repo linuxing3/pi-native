@@ -65,6 +65,10 @@ jobs:
             artifact: windows-x64
             platform: windows
             target: x86_64-windows-gnu
+          - os: windows-11-arm
+            artifact: windows-arm64
+            platform: windows
+            target: aarch64-windows-gnu
     defaults:
       run:
         shell: bash
@@ -178,7 +182,7 @@ jobs:
             ## Assets
             - `linux-x64` / `linux-arm64` — tarball with binary + `scripts/pi_bridge.py`
             - `macos-arm64` — packaged app (`.app` / DMG when available)
-            - `windows-x64` — zip with `.exe` + bridge script
+            - `windows-x64` / `windows-arm64` — zip with `.exe` + bridge script
 
             Set `PI_NATIVE_ROOT` to the extracted directory (or keep the bundled layout) and ensure `pi` + `python3` are on `PATH`.
         env:
