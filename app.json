@@ -4,7 +4,7 @@
   "name": "pi-native",
   "display_name": "Pi Native",
   "description": "Native SDK desktop shell for the pi coding agent (JSONL sessions + CLI).",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "icons": ["assets/icon.png"],
   "platforms": ["linux", "macos", "windows"],
   "permissions": ["view", "command", "filesystem", "notifications"],

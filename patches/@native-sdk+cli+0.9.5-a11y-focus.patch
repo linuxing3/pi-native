@@ -1,6 +1,6 @@
 --- a/src/runtime/canvas_widget_events.zig
 +++ b/src/runtime/canvas_widget_events.zig
-@@ -2033,8 +2033,12 @@
+@@ -2033,7 +2033,11 @@
              // live tokens, so the dirty region must measure the same way.
              const local_dirty = self.views[view_index].widgetLayoutTree().renderStateDirtyBoundsWithTokens(previous, next, self.views[view_index].widget_tokens);
              invalidateForCanvasWidgetRenderStateDirty(self, view_index, local_dirty);
@@ -15,7 +15,7 @@
  
 --- a/src/runtime/canvas_widget_display.zig
 +++ b/src/runtime/canvas_widget_display.zig
-@@ -636,7 +636,10 @@
+@@ -637,6 +637,9 @@
  
  fn hashAccessibilityBytes(hasher: *std.hash.Wyhash, bytes: []const u8) void {
      hashAccessibilityValue(hasher, bytes.len);
