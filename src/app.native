@@ -29,43 +29,82 @@
 
   <if test="{isChatTab}">
     <row grow="1">
-      <column width="260" gap="8" padding="10" background="surface">
-        <text size="heading">Workspaces</text>
-        <scroll grow="1" height="160">
-          <column gap="4">
-            <for each="workspaces" as="w">
-              <button size="sm" selected="{w.id == selectedWorkspaceId}" on-press="select_workspace:{w.id}">
-                {w.display} ({w.countLabel})
-              </button>
-            </for>
-          </column>
-        </scroll>
-        <text>Sessions</text>
-        <scroll grow="1" height="160">
-          <column gap="4">
-            <for each="sessions" as="s">
-              <button size="sm" selected="{s.id == selectedSessionId}" on-press="select_session:{s.id}">
-                {s.preview}
-              </button>
-            </for>
-          </column>
-        </scroll>
-        <text>Worktrees</text>
-        <scroll grow="1">
-          <column gap="4">
-            <for each="worktrees" as="t">
-              <button size="sm" selected="{t.id == selectedWorktreeId}" on-press="select_worktree:{t.id}">
-                {t.branch} · {t.head}
-              </button>
-            </for>
-          </column>
-        </scroll>
-        <text-field label="Worktree path" text="{wtPathDraft}" placeholder="/path/to/worktree" on-input="wt_path_edit" />
-        <text-field label="Branch" text="{wtBranchDraft}" placeholder="feature/name" on-input="wt_branch_edit" />
-        <button size="sm" variant="secondary" on-press="add_worktree">Add worktree</button>
-      </column>
-      <separator />
-      <column grow="1" gap="8" padding="12">
+      <if test="{isSidebarWorkspaces}">
+        <column width="260" gap="8" padding="10" background="surface">
+          <row cross="center" gap="8">
+            <text size="heading" grow="1">Workspaces</text>
+            <button size="sm" variant="ghost" icon="x" label="Close" on-press="sidebar_close" />
+          </row>
+          <if test="{hasWorkspaces}">
+            <scroll grow="1">
+              <column gap="4">
+                <for each="workspaces" as="w">
+                  <button size="sm" selected="{w.id == selectedWorkspaceId}" on-press="select_workspace:{w.id}">
+                    {w.display} ({w.countLabel})
+                  </button>
+                </for>
+              </column>
+            </scroll>
+          </if>
+          <else>
+            <text wrap="true">No workspaces yet. Refresh after pi has sessions under ~/.pi/agent/sessions.</text>
+          </else>
+        </column>
+        <separator />
+      </if>
+
+      <if test="{isSidebarSessions}">
+        <column width="260" gap="8" padding="10" background="surface">
+          <row cross="center" gap="8">
+            <text size="heading" grow="1">Sessions</text>
+            <button size="sm" variant="ghost" icon="x" label="Close" on-press="sidebar_close" />
+          </row>
+          <if test="{hasSessions}">
+            <scroll grow="1">
+              <column gap="4">
+                <for each="sessions" as="s">
+                  <button size="sm" selected="{s.id == selectedSessionId}" on-press="select_session:{s.id}">
+                    {s.preview}
+                  </button>
+                </for>
+              </column>
+            </scroll>
+          </if>
+          <else>
+            <text wrap="true">No sessions in this workspace.</text>
+          </else>
+        </column>
+        <separator />
+      </if>
+
+      <if test="{isSidebarWorktrees}">
+        <column width="260" gap="8" padding="10" background="surface">
+          <row cross="center" gap="8">
+            <text size="heading" grow="1">Worktrees</text>
+            <button size="sm" variant="ghost" icon="x" label="Close" on-press="sidebar_close" />
+          </row>
+          <if test="{hasWorktrees}">
+            <scroll grow="1">
+              <column gap="4">
+                <for each="worktrees" as="t">
+                  <button size="sm" selected="{t.id == selectedWorktreeId}" on-press="select_worktree:{t.id}">
+                    {t.branch} · {t.head}
+                  </button>
+                </for>
+              </column>
+            </scroll>
+          </if>
+          <else>
+            <text wrap="true">No worktrees listed for this cwd.</text>
+          </else>
+          <text-field label="Worktree path" text="{wtPathDraft}" placeholder="/path/to/worktree" on-input="wt_path_edit" />
+          <text-field label="Branch" text="{wtBranchDraft}" placeholder="feature/name" on-input="wt_branch_edit" />
+          <button size="sm" variant="secondary" on-press="add_worktree">Add worktree</button>
+        </column>
+        <separator />
+      </if>
+
+      <column grow="1" gap="8" padding="12" max-width="880">
         <row gap="8" cross="center">
           <text grow="1">{sessionTitle}</text>
           <text foreground="text_muted">{modelLabel}</text>
@@ -90,24 +129,31 @@
             </row>
           </scroll>
         </if>
+        <if test="{hasTimelineItems}">
+          <text text-alignment="center" foreground="text_muted">{sessionProgressLabel}</text>
+        </if>
+
         <scroll grow="1">
           <column gap="12">
             <for each="items" as="item">
               <if test="{item.isUser}">
-                <row gap="8">
-                  <spacer grow="1" />
-                  <bubble variant="primary" padding="10">
+                <panel padding="10" background="surface">
+                  <column gap="4">
+                    <badge variant="secondary">USER</badge>
                     <text wrap="true">{item.body}</text>
-                  </bubble>
-                </row>
+                  </column>
+                </panel>
               </if>
               <if test="{item.isAssistant}">
                 <panel padding="10" background="surface">
-                  <markdown source="{item.body}" />
+                  <column gap="4">
+                    <badge variant="secondary">ASSISTANT</badge>
+                    <markdown source="{item.body}" />
+                  </column>
                 </panel>
               </if>
               <if test="{item.isTool}">
-                <panel padding="10" background="surface">
+                <panel padding="8" background="surface">
                   <column gap="4">
                     <text>{item.label}</text>
                     <code source="{item.body}" language="plain" />
@@ -121,25 +167,30 @@
                 </row>
               </if>
             </for>
+            <if test="{!hasTimelineItems}">
+              <text wrap="true" foreground="text_muted">Select a session and message pi to begin.</text>
+            </if>
           </column>
         </scroll>
+
         <row height="8" background="surface" on-drag="composer_dragged:{nextItemId}" />
         <input-group label="Message">
           <textarea
             text="{draft}"
-            placeholder="Message pi… (Enter to send, Shift+Enter for newline)"
+            placeholder="Message pi… (Enter to send, Shift+Enter newline)"
             on-input="draft_edit"
             on-submit="send"
             submit-on-enter="true"
             height="{composerHeight}"
           />
-          <input-group-actions gap="8">
+          <input-group-actions gap="8" cross="center">
+            <badge variant="secondary">{runStatusLabel}</badge>
             <spacer grow="1" />
             <if test="{canCancel}">
               <button size="sm" variant="ghost" on-press="cancel_run">Stop</button>
             </if>
             <else>
-              <button variant="primary" on-press="send">Send</button>
+              <button variant="primary" icon="send" label="Send" on-press="send">Send</button>
             </else>
           </input-group-actions>
         </input-group>
