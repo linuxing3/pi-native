@@ -30,6 +30,7 @@ export type ChatPalette =
   | "pi_violet"
   | "pi_light";
 export type WorkMode = "plan" | "ask" | "everything";
+export type SidebarPanel = "none" | "workspaces" | "sessions" | "worktrees";
 
 export interface Workspace {
   readonly id: number;
@@ -110,6 +111,7 @@ export interface Model {
   readonly status: Status;
   readonly statusText: Uint8Array;
   readonly mainTab: MainTab;
+  readonly sidebarPanel: SidebarPanel;
   readonly workspaces: readonly Workspace[];
   readonly sessions: readonly SessionRow[];
   readonly worktrees: readonly WorktreeRow[];
@@ -190,6 +192,10 @@ export type Msg =
   | { readonly kind: "tab_diff" }
   | { readonly kind: "tab_agents" }
   | { readonly kind: "tab_settings" }
+  | { readonly kind: "sidebar_workspaces" }
+  | { readonly kind: "sidebar_sessions" }
+  | { readonly kind: "sidebar_worktrees" }
+  | { readonly kind: "sidebar_close" }
   | { readonly kind: "select_workspace"; readonly id: number }
   | { readonly kind: "select_session"; readonly id: number }
   | { readonly kind: "select_worktree"; readonly id: number }
@@ -682,6 +688,109 @@ export function canRelaunch(model: Model): boolean {
   return model.updateReady;
 }
 
+export function toggleSidebarPanel(
+  current: SidebarPanel,
+  target: Exclude<SidebarPanel, "none">,
+): SidebarPanel {
+  if (current === target) return "none";
+  return target;
+}
+
+function viewLabel(tab: MainTab): Uint8Array {
+  if (tab === "chat") return asciiBytes("Chat");
+  if (tab === "terminal") return asciiBytes("Terminal");
+  if (tab === "diff") return asciiBytes("Diff");
+  if (tab === "agents") return asciiBytes("Agents");
+  return asciiBytes("Settings");
+}
+
+function shortBytes(src: Uint8Array, maxChars: number): Uint8Array {
+  if (src.length === 0) return utf8Bytes("—");
+  if (src.length <= maxChars) return src;
+  const out = new Uint8Array(maxChars);
+  for (let i = 0; i < maxChars; i++) out[i] = src[i];
+  return out;
+}
+
+function joinAsciiSep(parts: readonly Uint8Array[], sep: Uint8Array): Uint8Array {
+  if (parts.length === 0) return EMPTY;
+  let total = sep.length * (parts.length - 1);
+  for (let i = 0; i < parts.length; i++) total = total + parts[i].length;
+  const out = new Uint8Array(total);
+  let pos = 0;
+  for (let i = 0; i < parts.length; i++) {
+    if (i > 0) {
+      for (let j = 0; j < sep.length; j++) {
+        out[pos] = sep[j];
+        pos = pos + 1;
+      }
+    }
+    for (let j = 0; j < parts[i].length; j++) {
+      out[pos] = parts[i][j];
+      pos = pos + 1;
+    }
+  }
+  return out;
+}
+
+export function chromeCrumb(model: Model): Uint8Array {
+  const parts: Uint8Array[] = [
+    asciiBytes("Pi Native"),
+    viewLabel(model.mainTab),
+    shortBytes(workspaceTitle(model), 24),
+  ];
+  if (model.mainTab === "chat") {
+    parts.push(shortBytes(sessionTitle(model), 28));
+  }
+  return joinAsciiSep(parts, utf8Bytes(" · "));
+}
+
+export function runStatusLabel(model: Model): Uint8Array {
+  if (model.status === "running" || model.status === "loading") {
+    return asciiBytes("@ running");
+  }
+  return asciiBytes("@ idle");
+}
+
+export function sessionProgressLabel(model: Model): Uint8Array {
+  const n = model.items.length;
+  if (n === 0) return EMPTY;
+  const nBytes = asciiBytes(String(n));
+  return joinAsciiSep(
+    [
+      asciiBytes("Beginning of session"),
+      joinAsciiSep(
+        [asciiBytes("Showing messages 1-"), nBytes, asciiBytes(" of "), nBytes],
+        EMPTY,
+      ),
+    ],
+    utf8Bytes(" · "),
+  );
+}
+
+export function hasTimelineItems(model: Model): boolean {
+  return model.items.length > 0;
+}
+
+export function isSidebarWorkspaces(model: Model): boolean {
+  return model.sidebarPanel === "workspaces";
+}
+export function isSidebarSessions(model: Model): boolean {
+  return model.sidebarPanel === "sessions";
+}
+export function isSidebarWorktrees(model: Model): boolean {
+  return model.sidebarPanel === "worktrees";
+}
+export function hasWorkspaces(model: Model): boolean {
+  return model.workspaces.length > 0;
+}
+export function hasSessions(model: Model): boolean {
+  return model.sessions.length > 0;
+}
+export function hasWorktrees(model: Model): boolean {
+  return model.worktrees.length > 0;
+}
+
 export function initialModel(): Model {
   return {
     home: EMPTY,
@@ -691,6 +800,7 @@ export function initialModel(): Model {
     status: "idle",
     statusText: asciiBytes("set PI_NATIVE_ROOT and open a workspace"),
     mainTab: "chat",
+    sidebarPanel: "none",
     workspaces: [],
     sessions: [],
     worktrees: [],
@@ -1264,16 +1374,22 @@ export function update(model: Model, msg: Msg): Model | [Model, Cmd<Msg>] {
     case "tab_chat":
       return { ...model, mainTab: "chat", statusText: asciiBytes("chat") };
     case "tab_terminal":
-      return { ...model, mainTab: "terminal", statusText: shellStatus(model) };
+      return {
+        ...model,
+        mainTab: "terminal",
+        sidebarPanel: "none",
+        statusText: shellStatus(model),
+      };
     case "tab_diff": {
       if (model.selectedCwd.length === 0) {
         return {
           ...model,
           mainTab: "diff",
+          sidebarPanel: "none",
           statusText: asciiBytes("select a workspace first"),
         };
       }
-      const next = prepDiff({ ...model, mainTab: "diff" });
+      const next = prepDiff({ ...model, mainTab: "diff", sidebarPanel: "none" });
       return [
         next,
         Cmd.spawn([next.python, next.bridge, asciiBytes("git-diff")], {
@@ -1286,7 +1402,7 @@ export function update(model: Model, msg: Msg): Model | [Model, Cmd<Msg>] {
       ];
     }
     case "tab_agents": {
-      const next = prepAgents({ ...model, mainTab: "agents" });
+      const next = prepAgents({ ...model, mainTab: "agents", sidebarPanel: "none" });
       return [
         next,
         Cmd.spawn([next.python, next.bridge, asciiBytes("list-agents")], {
@@ -1301,6 +1417,7 @@ export function update(model: Model, msg: Msg): Model | [Model, Cmd<Msg>] {
       const next = {
         ...model,
         mainTab: "settings" as MainTab,
+        sidebarPanel: "none" as SidebarPanel,
         settingsTab: "theme" as SettingsTab,
         statusText: asciiBytes("settings"),
       };
@@ -1328,6 +1445,23 @@ export function update(model: Model, msg: Msg): Model | [Model, Cmd<Msg>] {
         ]),
       ];
     }
+    case "sidebar_workspaces":
+      return {
+        ...model,
+        sidebarPanel: toggleSidebarPanel(model.sidebarPanel, "workspaces"),
+      };
+    case "sidebar_sessions":
+      return {
+        ...model,
+        sidebarPanel: toggleSidebarPanel(model.sidebarPanel, "sessions"),
+      };
+    case "sidebar_worktrees":
+      return {
+        ...model,
+        sidebarPanel: toggleSidebarPanel(model.sidebarPanel, "worktrees"),
+      };
+    case "sidebar_close":
+      return { ...model, sidebarPanel: "none" };
     case "select_workspace": {
       const ws = model.workspaces.find((w) => w.id === msg.id);
       if (ws === undefined) return model;
