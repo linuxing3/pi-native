@@ -181,6 +181,13 @@ jobs:
           body: |
             Desktop shell for the `pi` coding agent (Native SDK).
 
+            ## Install
+            One-key:
+            - Linux/macOS: `curl -fsSL https://raw.githubusercontent.com/linuxing3/pi-native/main/scripts/install.sh | bash`
+            - Windows: `irm https://raw.githubusercontent.com/linuxing3/pi-native/main/scripts/install.ps1 | iex`
+
+            Details: **[docs/INSTALL.md](https://github.com/linuxing3/pi-native/blob/main/docs/INSTALL.md)**
+
             ## Assets
             - `linux-x64` / `linux-arm64` — tarball with binary + `scripts/pi_bridge.py`
             - `macos-arm64` — packaged app (`.app` / DMG when available)
