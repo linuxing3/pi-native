@@ -79,6 +79,7 @@ Verify checksums with `SHA256SUMS.txt` from the same release.
 - **Diff** — `git diff` with inline added/removed line washes.
 - **Agents** — two concurrent pi slots (`agent1` / `agent2`) over recent sessions.
 - **Settings** — theme, plugins, account (API key write + logout against `~/.pi/agent/auth.json`; OAuth still via `pi` → `/login`).
+- **Chrome** — pi-web-inspired icon rail, session drawers, and default **Pi Web** paper palette (Settings → Theme).
 
 After Msg/markup changes, rebuild before running `zig-out/bin/pi-native` (stale contracts cause `unknown message tag`).
 
