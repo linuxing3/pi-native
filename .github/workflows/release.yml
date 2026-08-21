@@ -65,7 +65,9 @@ jobs:
             artifact: windows-x64
             platform: windows
             target: x86_64-windows-gnu
-          - os: windows-11-arm
+          # Native windows-11-arm fails immediately under -Dtarget=aarch64-windows-gnu
+          # (empty zig stderr, exit 5). Cross from Linux aarch64 succeeds.
+          - os: ubuntu-24.04-arm
             artifact: windows-arm64
             platform: windows
             target: aarch64-windows-gnu
@@ -91,7 +93,7 @@ jobs:
         run: bash scripts/apply-native-sdk-patches.sh
 
       - name: Install Linux build deps
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.platform == 'linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y libgtk-4-dev pkg-config clang
