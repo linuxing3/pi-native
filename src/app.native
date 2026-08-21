@@ -284,11 +284,12 @@
 
           <text>Pi palette (accent + scheme)</text>
           <row gap="8">
+            <button size="sm" selected="{chatPalette == 'pi_web'}" on-press="palette_pi_web">Pi Web</button>
             <button size="sm" selected="{chatPalette == 'pi_dark'}" on-press="palette_pi_dark">Pi Dark</button>
             <button size="sm" selected="{chatPalette == 'pi_cyan'}" on-press="palette_pi_cyan">Pi Cyan</button>
-            <button size="sm" selected="{chatPalette == 'pi_accent'}" on-press="palette_pi_accent">Pi Accent</button>
           </row>
           <row gap="8">
+            <button size="sm" selected="{chatPalette == 'pi_accent'}" on-press="palette_pi_accent">Pi Accent</button>
             <button size="sm" selected="{chatPalette == 'pi_violet'}" on-press="palette_pi_violet">Pi Violet</button>
             <button size="sm" selected="{chatPalette == 'pi_light'}" on-press="palette_pi_light">Pi Light</button>
           </row>

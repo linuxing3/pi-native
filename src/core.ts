@@ -22,7 +22,13 @@ export type ThemeScheme = "light" | "dark" | "system";
 export type MainTab = "chat" | "terminal" | "diff" | "agents" | "settings";
 export type SettingsTab = "theme" | "plugins" | "account";
 export type ItemKind = "user" | "assistant" | "tool" | "meta" | "system";
-export type ChatPalette = "pi_dark" | "pi_cyan" | "pi_accent" | "pi_violet" | "pi_light";
+export type ChatPalette =
+  | "pi_web"
+  | "pi_dark"
+  | "pi_cyan"
+  | "pi_accent"
+  | "pi_violet"
+  | "pi_light";
 export type WorkMode = "plan" | "ask" | "everything";
 
 export interface Workspace {
@@ -214,6 +220,7 @@ export type Msg =
   | { readonly kind: "theme_light" }
   | { readonly kind: "theme_dark" }
   | { readonly kind: "theme_system" }
+  | { readonly kind: "palette_pi_web" }
   | { readonly kind: "palette_pi_dark" }
   | { readonly kind: "palette_pi_cyan" }
   | { readonly kind: "palette_pi_accent" }
@@ -450,11 +457,12 @@ interface PaletteConfig {
 }
 
 function paletteConfig(palette: ChatPalette): PaletteConfig {
+  if (palette === "pi_web") return { colorScheme: "light", accent: "#6430d8" };
   if (palette === "pi_cyan") return { colorScheme: "dark", accent: "#00d7ff" };
   if (palette === "pi_accent") return { colorScheme: "dark", accent: "#5f87ff" };
   if (palette === "pi_violet") return { colorScheme: "dark", accent: "#9575cd" };
   if (palette === "pi_light") return { colorScheme: "light", accent: "#5a8080" };
-  return { colorScheme: "dark", accent: "#8abeb7" };
+  return { colorScheme: "dark", accent: "#8abeb7" }; // pi_dark
 }
 
 function joinTab3(a: Uint8Array, b: Uint8Array, c: Uint8Array): Uint8Array {
@@ -740,7 +748,7 @@ export function initialModel(): Model {
     settingsTab: "theme",
     themeScheme: "system",
     composerHeight: COMPOSER_DEFAULT_HEIGHT,
-    chatPalette: "pi_dark",
+    chatPalette: "pi_web",
     chromeDim: 0,
     wallpaperPath: EMPTY,
     wallpaperPathAnchor: 0,
@@ -1849,6 +1857,8 @@ export function update(model: Model, msg: Msg): Model | [Model, Cmd<Msg>] {
         themeScheme: "system",
         statusText: asciiBytes("theme: system"),
       };
+    case "palette_pi_web":
+      return { ...model, chatPalette: "pi_web", statusText: asciiBytes("palette: pi web") };
     case "palette_pi_dark":
       return { ...model, chatPalette: "pi_dark", statusText: asciiBytes("palette: pi dark") };
     case "palette_pi_cyan":
