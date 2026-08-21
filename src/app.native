@@ -1,23 +1,31 @@
 <!-- Pi Native: Chat | Terminal | Diff | Agents | Settings -->
 <stack>
 <column background="background">
-  <row height="44" padding="10" gap="8" cross="center" background="surface" window-drag="true">
-    <tabs gap="4">
-      <button size="sm" selected="{isChatTab}" on-press="tab_chat">Chat</button>
-      <button size="sm" selected="{isTerminalTab}" on-press="tab_terminal">Terminal</button>
-      <button size="sm" selected="{isDiffTab}" on-press="tab_diff">Diff</button>
-      <button size="sm" selected="{isAgentsTab}" on-press="tab_agents">Agents</button>
-      <button size="sm" selected="{isSettingsTab}" on-press="tab_settings">Settings</button>
-    </tabs>
-    <spacer grow="1" />
-    <text>{workspaceTitle}</text>
-    <if test="{canRelaunch}">
-      <button size="sm" variant="secondary" on-press="relaunch_app">Relaunch</button>
-    </if>
-    <button size="sm" variant="ghost" icon="refresh-cw" label="Check for updates" on-press="check_update" />
-    <button size="sm" variant="ghost" on-press="refresh">Refresh</button>
-  </row>
-  <separator />
+  <row grow="1">
+    <column width="48" gap="6" padding="8" background="surface" cross="center">
+      <button size="sm" variant="ghost" icon="file-text" label="Chat" selected="{isChatTab}" on-press="tab_chat" />
+      <button size="sm" variant="ghost" icon="terminal" label="Terminal" selected="{isTerminalTab}" on-press="tab_terminal" />
+      <button size="sm" variant="ghost" icon="git-pull-request" label="Diff" selected="{isDiffTab}" on-press="tab_diff" />
+      <button size="sm" variant="ghost" icon="circle-dot" label="Agents" selected="{isAgentsTab}" on-press="tab_agents" />
+      <button size="sm" variant="ghost" icon="settings" label="Settings" selected="{isSettingsTab}" on-press="tab_settings" />
+      <if test="{isChatTab}">
+        <separator />
+        <button size="sm" variant="ghost" icon="folder" label="Workspaces" selected="{isSidebarWorkspaces}" on-press="sidebar_workspaces" />
+        <button size="sm" variant="ghost" icon="archive" label="Sessions" selected="{isSidebarSessions}" on-press="sidebar_sessions" />
+        <button size="sm" variant="ghost" icon="git-branch" label="Worktrees" selected="{isSidebarWorktrees}" on-press="sidebar_worktrees" />
+      </if>
+    </column>
+    <separator />
+    <column grow="1">
+      <row height="44" padding="10" gap="8" cross="center" background="surface" window-drag="true">
+        <text grow="1">{chromeCrumb}</text>
+        <if test="{canRelaunch}">
+          <button size="sm" variant="secondary" on-press="relaunch_app">Relaunch</button>
+        </if>
+        <button size="sm" variant="ghost" icon="refresh-cw" label="Check for updates" on-press="check_update" />
+        <button size="sm" variant="ghost" on-press="refresh">Refresh</button>
+      </row>
+      <separator />
 
   <if test="{isChatTab}">
     <row grow="1">
@@ -363,6 +371,9 @@
       </if>
     </column>
   </if>
+
+    </column>
+  </row>
 
   <status-bar>{statusLine}</status-bar>
 </column>
