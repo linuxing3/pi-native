@@ -135,41 +135,43 @@
 
         <scroll grow="1">
           <column gap="12">
-            <for each="items" as="item">
-              <if test="{item.isUser}">
-                <panel padding="10" background="surface">
-                  <column gap="4">
-                    <badge variant="secondary">USER</badge>
+            <if test="{hasTimelineItems}">
+              <for each="items" as="item">
+                <if test="{item.isUser}">
+                  <panel padding="10" background="surface">
+                    <column gap="4">
+                      <badge variant="secondary">USER</badge>
+                      <text wrap="true">{item.body}</text>
+                    </column>
+                  </panel>
+                </if>
+                <if test="{item.isAssistant}">
+                  <panel padding="10" background="surface">
+                    <column gap="4">
+                      <badge variant="secondary">ASSISTANT</badge>
+                      <markdown source="{item.body}" />
+                    </column>
+                  </panel>
+                </if>
+                <if test="{item.isTool}">
+                  <panel padding="8" background="surface">
+                    <column gap="4">
+                      <text>{item.label}</text>
+                      <code source="{item.body}" language="plain" />
+                    </column>
+                  </panel>
+                </if>
+                <if test="{item.isMeta}">
+                  <row gap="8" cross="center">
+                    <badge variant="secondary">{item.label}</badge>
                     <text wrap="true">{item.body}</text>
-                  </column>
-                </panel>
-              </if>
-              <if test="{item.isAssistant}">
-                <panel padding="10" background="surface">
-                  <column gap="4">
-                    <badge variant="secondary">ASSISTANT</badge>
-                    <markdown source="{item.body}" />
-                  </column>
-                </panel>
-              </if>
-              <if test="{item.isTool}">
-                <panel padding="8" background="surface">
-                  <column gap="4">
-                    <text>{item.label}</text>
-                    <code source="{item.body}" language="plain" />
-                  </column>
-                </panel>
-              </if>
-              <if test="{item.isMeta}">
-                <row gap="8" cross="center">
-                  <badge variant="secondary">{item.label}</badge>
-                  <text wrap="true">{item.body}</text>
-                </row>
-              </if>
-            </for>
-            <if test="{!hasTimelineItems}">
-              <text wrap="true" foreground="text_muted">Select a session and message pi to begin.</text>
+                  </row>
+                </if>
+              </for>
             </if>
+            <else>
+              <text wrap="true" foreground="text_muted">Select a session and message pi to begin.</text>
+            </else>
           </column>
         </scroll>
 
@@ -183,14 +185,14 @@
             submit-on-enter="true"
             height="{composerHeight}"
           />
-          <input-group-actions gap="8" cross="center">
+          <input-group-actions gap="8">
             <badge variant="secondary">{runStatusLabel}</badge>
             <spacer grow="1" />
             <if test="{canCancel}">
               <button size="sm" variant="ghost" on-press="cancel_run">Stop</button>
             </if>
             <else>
-              <button variant="primary" icon="send" label="Send" on-press="send">Send</button>
+              <button variant="primary" icon="send" on-press="send">Send</button>
             </else>
           </input-group-actions>
         </input-group>
