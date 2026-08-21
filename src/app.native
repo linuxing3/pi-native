@@ -138,9 +138,9 @@
             <if test="{hasTimelineItems}">
               <for each="items" as="item">
                 <if test="{item.isUser}">
-                  <panel padding="10" background="surface">
+                  <panel padding="10" background="surface_subtle">
                     <column gap="4">
-                      <badge variant="secondary">USER</badge>
+                      <badge variant="primary">USER</badge>
                       <text wrap="true">{item.body}</text>
                     </column>
                   </panel>
@@ -192,7 +192,7 @@
               <button size="sm" variant="ghost" on-press="cancel_run">Stop</button>
             </if>
             <else>
-              <button variant="primary" icon="send" on-press="send">Send</button>
+              <button size="sm" variant="primary" icon="send" on-press="send">Send</button>
             </else>
           </input-group-actions>
         </input-group>

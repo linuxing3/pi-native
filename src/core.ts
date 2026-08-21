@@ -704,11 +704,13 @@ function viewLabel(tab: MainTab): Uint8Array {
   return asciiBytes("Settings");
 }
 
-function shortBytes(src: Uint8Array, maxChars: number): Uint8Array {
+function shortBytes(src: Uint8Array, maxBytes: number): Uint8Array {
   if (src.length === 0) return utf8Bytes("—");
-  if (src.length <= maxChars) return src;
-  const out = new Uint8Array(maxChars);
-  for (let i = 0; i < maxChars; i++) out[i] = src[i];
+  if (src.length <= maxBytes) return src;
+  let cut = maxBytes;
+  while (cut > 0 && (src[cut] & 0xc0) === 0x80) cut = cut - 1;
+  const out = new Uint8Array(cut);
+  for (let i = 0; i < cut; i++) out[i] = src[i];
   return out;
 }
 
