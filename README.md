@@ -81,7 +81,9 @@ Verify checksums with `SHA256SUMS.txt` from the same release.
 - **Settings** — theme, plugins, account (API key write + logout against `~/.pi/agent/auth.json`; OAuth still via `pi` → `/login`).
 - **Chrome** — pi-web-inspired icon rail, session drawers, and default **Pi Web** paper palette (Settings → Theme).
 
-After Msg/markup changes, rebuild before running `zig-out/bin/pi-native` (stale contracts cause `unknown message tag`).
+After Msg/markup changes, rebuild before running `zig-out/bin/pi-native` (stale contracts cause `unknown message tag`). On UOS/older glibc hosts, launch via `./scripts/run-pi-native.sh` so Nix GTK4/glibc match the binary.
+
+A local Native SDK patch (`patches/@native-sdk+cli+0.9.5-a11y-focus.patch`) skips accessibility republish on app activate/deactivate-only focus flips (herdr/WM tab switches), which previously SEGV'd inside a11y hashing on Linux/GTK.
 
 ## Building from source
 
