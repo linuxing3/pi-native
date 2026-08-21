@@ -1,0 +1,27 @@
+--- a/src/runtime/canvas_widget_events.zig
++++ b/src/runtime/canvas_widget_events.zig
+@@ -2033,8 +2033,12 @@
+             // live tokens, so the dirty region must measure the same way.
+             const local_dirty = self.views[view_index].widgetLayoutTree().renderStateDirtyBoundsWithTokens(previous, next, self.views[view_index].widget_tokens);
+             invalidateForCanvasWidgetRenderStateDirty(self, view_index, local_dirty);
+-            const publish_accessibility = previous.focused_id != next.focused_id or previous.keyboard_active != next.keyboard_active;
++            // Only republish a11y when the focused widget changes.
++            // App activate/deactivate (herdr tab switches, WM focus) flips
++            // keyboard_active alone; hashing retained semantics there has
++            // SEGV'd on Linux/GTK when label slices were stale (wyhash memcpy).
++            const publish_accessibility = previous.focused_id != next.focused_id;
+             _ = try runtime_canvas_widget_display.RuntimeCanvasWidgetDisplay(Runtime).refreshCanvasWidgetDisplayListIfOwnedWithAccessibility(self, view_index, publish_accessibility);
+         }
+ 
+--- a/src/runtime/canvas_widget_display.zig
++++ b/src/runtime/canvas_widget_display.zig
+@@ -636,7 +636,10 @@
+ 
+ fn hashAccessibilityBytes(hasher: *std.hash.Wyhash, bytes: []const u8) void {
+     hashAccessibilityValue(hasher, bytes.len);
++    // Skip content when length is absurd — use-after-free slices often
++    // carry huge lens; hashing them SEGV'd inside Wyhash.update/memcpy.
++    if (bytes.len == 0 or bytes.len > canvas_limits.max_canvas_widget_inline_text_bytes_per_view) return;
+     hasher.update(bytes);
+ }
+ 
